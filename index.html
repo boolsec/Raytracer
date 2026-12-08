@@ -140,63 +140,63 @@
 
   <header>
     <h1>🔦 Pure JS 3D Raytracer</h1>
-    <p>Zero-dependency трассировка лучей в реальном времени (отражения, тени, модель Фонга)</p>
+    <p>Zero-dependency real-time 3D raytracer (reflections, hard shadows, Phong shading)</p>
   </header>
 
   <div class="layout">
     <div class="canvas-wrap">
       <canvas id="canvas" width="640" height="360"></canvas>
       <div class="status-bar">
-        <span id="res-info">Разрешение: 640×360</span>
-        <span id="render-time">Время рендера: — мс</span>
+        <span id="res-info">Resolution: 640×360</span>
+        <span id="render-time">Render time: — ms</span>
       </div>
     </div>
 
     <div class="controls">
-      <h2>Параметры сцены</h2>
+      <h2>Scene Settings</h2>
 
       <div class="control-group">
-        <label>Качество рендера</label>
+        <label>Render Quality</label>
         <select id="quality">
-          <option value="fast">Быстрое (480×270, 1x)</option>
-          <option value="medium" selected>Стандарт (640×360, 1x)</option>
-          <option value="high">Высокое (800×450, 2x AA)</option>
+          <option value="fast">Fast (480×270, 1x)</option>
+          <option value="medium" selected>Medium (640×360, 1x)</option>
+          <option value="high">High (800×450, 2x AA)</option>
         </select>
       </div>
 
       <div class="control-group">
-        <label>Свет X <span id="val-lx">4.0</span></label>
+        <label>Light X <span id="val-lx">4.0</span></label>
         <input type="range" id="light-x" min="-8" max="8" step="0.2" value="4.0" />
       </div>
 
       <div class="control-group">
-        <label>Свет Y (высота) <span id="val-ly">6.0</span></label>
+        <label>Light Y (Height) <span id="val-ly">6.0</span></label>
         <input type="range" id="light-y" min="1.5" max="12" step="0.2" value="6.0" />
       </div>
 
       <div class="control-group">
-        <label>Свет Z <span id="val-lz">-1.0</span></label>
+        <label>Light Z <span id="val-lz">-1.0</span></label>
         <input type="range" id="light-z" min="-8" max="5" step="0.2" value="-1.0" />
       </div>
 
       <div class="control-group">
-        <label>Зеркальность сфер <span id="val-refl">0.65</span></label>
+        <label>Reflectivity <span id="val-refl">0.65</span></label>
         <input type="range" id="reflectivity" min="0" max="0.95" step="0.05" value="0.65" />
       </div>
 
       <div class="control-group">
-        <label>Глубина отражений <span id="val-depth">3</span></label>
+        <label>Reflection Depth <span id="val-depth">3</span></label>
         <input type="range" id="depth" min="0" max="5" step="1" value="3" />
       </div>
 
       <div class="control-group">
-        <label>Угол обзора (FOV) <span id="val-fov">35°</span></label>
+        <label>Field of View (FOV) <span id="val-fov">35°</span></label>
         <input type="range" id="fov" min="20" max="65" step="1" value="35" />
       </div>
 
       <div class="btn-row">
-        <button id="reset-btn">Сброс</button>
-        <button id="save-btn" class="primary">Скачать PNG</button>
+        <button id="reset-btn">Reset</button>
+        <button id="save-btn" class="primary">Download PNG</button>
       </div>
     </div>
   </div>
@@ -340,13 +340,14 @@
       return localColor;
     }
 
-    function render() {
+    function render(isPreview = false) {
       const t0 = performance.now();
 
-      const q = ui.quality.value;
-      const width = q === "fast" ? 480 : q === "high" ? 800 : 640;
-      const height = q === "fast" ? 270 : q === "high" ? 450 : 360;
+      const q = isPreview ? "preview" : ui.quality.value;
+      const width = q === "preview" ? 240 : q === "fast" ? 480 : q === "high" ? 800 : 640;
+      const height = q === "preview" ? 135 : q === "fast" ? 270 : q === "high" ? 450 : 360;
       const samples = q === "high" ? 2 : 1;
+
 
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
@@ -405,13 +406,16 @@
 
       ctx.putImageData(imgData, 0, 0);
       const elapsed = (performance.now() - t0).toFixed(1);
-     ui.resInfo.textContent = "Разрешение: " + width + "×" + height + (samples > 1 ? " (4x SSAA)" : "");
-ui.renderTime.textContent = "Время рендера: " + elapsed + " мс";
-}
+      ui.resInfo.textContent = "Resolution: " + width + "x" + height + (samples > 1 ? " (4x SSAA)" : "");
+      ui.renderTime.textContent = "Render time: " + elapsed + " ms";
+    }
 
-    [ui.quality, ui.lx, ui.ly, ui.lz, ui.refl, ui.depth, ui.fov].forEach(el => {
-      el.addEventListener("input", render);
+    ui.quality.addEventListener("change", () => render(false));
+    [ui.lx, ui.ly, ui.lz, ui.refl, ui.depth, ui.fov].forEach(el => {
+      el.addEventListener("input", () => render(true));
+      el.addEventListener("change", () => render(false));
     });
+
 
     ui.reset.addEventListener("click", () => {
       ui.quality.value = "medium";

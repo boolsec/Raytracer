@@ -403,7 +403,7 @@
 
       ctx.putImageData(imgData, 0, 0);
       const elapsed = (performance.now() - t0).toFixed(1);
-      ui.resInfo.textContent = "Разрешение: " + width + "x" + height + (samples > 1 ? " (4x SSAA)" : "");
+ui.resInfo.textContent = "Разрешение: " + width + "×" + height + (samples > 1 ? " (4x SSAA)" : "");
 ui.renderTime.textContent = "Время рендера: " + elapsed + " мс";
 }
 

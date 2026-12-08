@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pure Raytracer — Interactive 3D Engine</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79c0ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      max-width: 1120px;
+      width: 100%;
+      justify-content: center;
+    }
+    .canvas-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1 1 640px;
+      max-width: 760px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      background: #000;
+      display: block;
+    }
+    .status-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      flex: 1 1 280px;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .controls h2 {
+      font-size: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      color: var(--accent);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .control-group label span {
+      color: var(--text);
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #0d1117;
+      font-weight: 600;
+      border: none;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button:hover { border-color: var(--accent); }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🔦 Pure JS 3D Raytracer</h1>
+    <p>Zero-dependency трассировка лучей в реальном времени (отражения, тени, модель Фонга)</p>
+  </header>
+
+  <div class="layout">
+    <div class="canvas-wrap">
+      <canvas id="canvas" width="640" height="360"></canvas>
+      <div class="status-bar">
+        <span id="res-info">Разрешение: 640×360</span>
+        <span id="render-time">Время рендера: — мс</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <h2>Параметры сцены</h2>
+
+      <div class="control-group">
+        <label>Качество рендера</label>
+        <select id="quality">
+          <option value="fast">Быстрое (480×270, 1x)</option>
+          <option value="medium" selected>Стандарт (640×360, 1x)</option>
+          <option value="high">Высокое (800×450, 2x AA)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Свет X <span id="val-lx">4.0</span></label>
+        <input type="range" id="light-x" min="-8" max="8" step="0.2" value="4.0" />
+      </div>
+
+      <div class="control-group">
+        <label>Свет Y (высота) <span id="val-ly">6.0</span></label>
+        <input type="range" id="light-y" min="1.5" max="12" step="0.2" value="6.0" />
+      </div>
+
+      <div class="control-group">
+        <label>Свет Z <span id="val-lz">-1.0</span></label>
+        <input type="range" id="light-z" min="-8" max="5" step="0.2" value="-1.0" />
+      </div>
+
+      <div class="control-group">
+        <label>Зеркальность сфер <span id="val-refl">0.65</span></label>
+        <input type="range" id="reflectivity" min="0" max="0.95" step="0.05" value="0.65" />
+      </div>
+
+      <div class="control-group">
+        <label>Глубина отражений <span id="val-depth">3</span></label>
+        <input type="range" id="depth" min="0" max="5" step="1" value="3" />
+      </div>
+
+      <div class="control-group">
+        <label>Угол обзора (FOV) <span id="val-fov">35°</span></label>
+        <input type="range" id="fov" min="20" max="65" step="1" value="35" />
+      </div>
+
+      <div class="btn-row">
+        <button id="reset-btn">Сброс</button>
+        <button id="save-btn" class="primary">Скачать PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class Vec3 {
+      constructor(x, y, z) {
+        this.x = x; this.y = y; this.z = z;
+      }
+      add(o) { return new Vec3(this.x + o.x, this.y + o.y, this.z + o.z); }
+      sub(o) { return new Vec3(this.x - o.x, this.y - o.y, this.z - o.z); }
+      mul(t) { return new Vec3(this.x * t, this.y * t, this.z * t); }
+      dot(o) { return this.x * o.x + this.y * o.y + this.z * o.z; }
+      norm() {
+        const len = Math.sqrt(this.dot(this));
+        return len > 0 ? this.mul(1.0 / len) : new Vec3(0, 0, 0);
+      }
+      reflect(n) {
+        return this.sub(n.mul(2.0 * this.dot(n)));
+      }
+    }
+
+    class Sphere {
+      constructor(center, radius, color, reflScale = 1.0, specular = 50.0) {
+        this.center = center;
+        this.radius = radius;
+        this.color = color;
+        this.reflScale = reflScale;
+        this.specular = specular;
+      }
+      intersect(orig, dir) {
+        const oc = orig.sub(this.center);
+        const b = oc.dot(dir);
+        const c = oc.dot(oc) - this.radius * this.radius;
+        const disc = b * b - c;
+        if (disc < 0) return null;
+        const t = -b - Math.sqrt(disc);
+        return t > 1e-4 ? t : null;
+      }
+    }
+
+    const SCENE = [
+      new Sphere(new Vec3(0.0, 0.0, -4.5), 1.0, new Vec3(0.95, 0.25, 0.25), 1.0),
+      new Sphere(new Vec3(-1.8, -0.3, -4.0), 0.7, new Vec3(0.25, 0.85, 0.45), 0.7),
+      new Sphere(new Vec3(1.8, -0.2, -3.8), 0.8, new Vec3(0.25, 0.55, 0.95), 1.15)
+    ];
+
+    const FLOOR_Y = -1.0;
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const ui = {
+      quality: document.getElementById("quality"),
+      lx: document.getElementById("light-x"),
+      ly: document.getElementById("light-y"),
+      lz: document.getElementById("light-z"),
+      refl: document.getElementById("reflectivity"),
+      depth: document.getElementById("depth"),
+      fov: document.getElementById("fov"),
+      reset: document.getElementById("reset-btn"),
+      save: document.getElementById("save-btn"),
+      resInfo: document.getElementById("res-info"),
+      renderTime: document.getElementById("render-time")
+    };
+
+    function trace(orig, dir, depth, params) {
+      let closestT = Infinity;
+      let hitSphere = null;
+
+      for (let i = 0; i < SCENE.length; i++) {
+        const t = SCENE[i].intersect(orig, dir);
+        if (t !== null && t < closestT) {
+          closestT = t;
+          hitSphere = SCENE[i];
+        }
+      }
+
+      let floorT = null;
+      if (dir.y < -1e-6) {
+        const t = (FLOOR_Y - orig.y) / dir.y;
+        if (t > 1e-4 && t < closestT) {
+          closestT = t;
+          floorT = t;
+          hitSphere = null;
+        }
+      }
+
+      if (hitSphere === null && floorT === null) {
+        const tSky = 0.5 * (dir.y + 1.0);
+        return new Vec3(1.0, 1.0, 1.0).mul(1.0 - tSky).add(new Vec3(0.45, 0.65, 1.0).mul(tSky));
+      }
+
+      const hitPoint = orig.add(dir.mul(closestT));
+      let normal, baseColor, refl, specPow;
+
+      if (hitSphere !== null) {
+        normal = hitPoint.sub(hitSphere.center).norm();
+        baseColor = hitSphere.color;
+        refl = Math.min(0.98, params.baseRefl * hitSphere.reflScale);
+        specPow = hitSphere.specular;
+      } else {
+        normal = new Vec3(0.0, 1.0, 0.0);
+        const tile = (Math.floor(hitPoint.x) + Math.floor(hitPoint.z)) & 1;
+        baseColor = tile === 0 ? new Vec3(0.9, 0.9, 0.9) : new Vec3(0.15, 0.15, 0.18);
+        refl = 0.25;
+        specPow = 20.0;
+      }
+
+      const toLight = params.lightPos.sub(hitPoint);
+      const lightDist = Math.sqrt(toLight.dot(toLight));
+      const lightDir = toLight.norm();
+      const shadowOrig = hitPoint.add(normal.mul(1e-3));
+
+      let inShadow = false;
+      for (let i = 0; i < SCENE.length; i++) {
+        const st = SCENE[i].intersect(shadowOrig, lightDir);
+        if (st !== null && st < lightDist) {
+          inShadow = true;
+          break;
+        }
+      }
+
+      const ambient = 0.15;
+      const diffuse = inShadow ? 0.0 : Math.max(0.0, normal.dot(lightDir));
+      let specular = 0.0;
+      if (!inShadow) {
+        const halfVec = lightDir.sub(dir).norm();
+        specular = Math.pow(Math.max(0.0, normal.dot(halfVec)), specPow);
+      }
+
+      const localColor = baseColor.mul(ambient + 0.85 * diffuse).add(new Vec3(1.0, 1.0, 1.0).mul(0.5 * specular));
+
+      if (depth < params.maxDepth && refl > 0) {
+        const reflDir = dir.reflect(normal).norm();
+        const reflColor = trace(shadowOrig, reflDir, depth + 1, params);
+return localColor.mul(1.0 - refl).add(reflColor.mul(refl));
+}
+return localColor;
+}
+function render() {
+const t0 = performance.now();
+const q = ui.quality.value;
+const width = q === "fast" ? 480 : q === "high" ? 800 : 640;
+const height = q === "fast" ? 270 : q === "high" ? 450 : 360;
+const samples = q === "high" ? 2 : 1;
+if (canvas.width !== width || canvas.height !== height) {
+canvas.width = width;
+canvas.height = height;
+}
+const params = {
+lightPos: new Vec3(parseFloat(ui.lx.value), parseFloat(ui.ly.value), parseFloat(ui.lz.value)),
+baseRefl: parseFloat(ui.refl.value),
+maxDepth: parseInt(ui.depth.value, 10)
+};
+document.getElementById("val-lx").textContent = params.lightPos.x.toFixed(1);
+document.getElementById("val-ly").textContent = params.lightPos.y.toFixed(1);
+document.getElementById("val-lz").textContent = params.lightPos.z.toFixed(1);
+document.getElementById("val-refl").textContent = params.baseRefl.toFixed(2);
+document.getElementById("val-depth").textContent = params.maxDepth;
+document.getElementById("val-fov").textContent = ui.fov.value + "°";
+const aspect = width / height;
+const fovRad = Math.tan((parseFloat(ui.fov.value) * Math.PI) / 180);
+const camOrigin = new Vec3(0.0, 0.3, 1.0);
+const imgData = ctx.createImageData(width, height);
+const data = imgData.data;
+const invGamma = 1.0 / 2.2;
+let idx = 0;
+for (let y = 0; y < height; y++) {
+for (let x = 0; x < width; x++) {
+let r = 0, g = 0, b = 0;
+for (let sy = 0; sy < samples; sy++) {
+for (let sx = 0; sx < samples; sx++) {
+const ox = samples === 1 ? 0.5 : (sx + 0.5) / samples;
+const oy = samples === 1 ? 0.5 : (sy + 0.5) / samples;
+const px = (2.0 * (x + ox) / width - 1.0) * aspect * fovRad;
+const py = (1.0 - 2.0 * (y + oy) / height) * fovRad;
+const rayDir = new Vec3(px, py, -1.0).norm();
+const col = trace(camOrigin, rayDir, 0, params);
+r += col.x;
+g += col.y;
+b += col.z;
+}
+}
+const totalSamples = samples * samples;
+data[idx++] = Math.pow(Math.min(1.0, Math.max(0.0, r / totalSamples)), invGamma) * 255;
+data[idx++] = Math.pow(Math.min(1.0, Math.max(0.0, g / totalSamples)), invGamma) * 255;
+data[idx++] = Math.pow(Math.min(1.0, Math.max(0.0, b / totalSamples)), invGamma) * 255;
+data[idx++] = 255;
+}
+}
+ctx.putImageData(imgData, 0, 0);
+const elapsed = (performance.now() - t0).toFixed(1);
+ui.resInfo.textContent = Разрешение: ${width}×${height}${samples > 1 ? " (4x SSAA)" : ""};
+ui.renderTime.textContent = Время рендера: ${elapsed} мс;
+}
+[ui.quality, ui.lx, ui.ly, ui.lz, ui.refl, ui.depth, ui.fov].forEach(el => {
+el.addEventListener("input", render);
+});
+ui.reset.addEventListener("click", () => {
+ui.quality.value = "medium";
+ui.lx.value = "4.0";
+ui.ly.value = "6.0";
+ui.lz.value = "-1.0";
+ui.refl.value = "0.65";
+ui.depth.value = "3";
+ui.fov.value = "35";
+render();
+});
+ui.save.addEventListener("click", () => {
+const link = document.createElement("a");
+link.download = "raytrace-render.png";
+link.href = canvas.toDataURL("image/png");
+link.click();
+});
+render();

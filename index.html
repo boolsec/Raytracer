@@ -202,6 +202,8 @@
   </div>
 
    <script>
+    window.onerror = function(msg, url, line) { alert("Ошибка JS на строке " + line + ": " + msg); };
+
     class Vec3 {
       constructor(x, y, z) {
         this.x = x; this.y = y; this.z = z;

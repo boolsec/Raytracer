@@ -2,7 +2,7 @@
 
 A lightweight, zero-dependency 3D raytracing engine written in pure Python and vanilla JavaScript. Renders reflective spheres, hard shadows, Phong shading, and an infinite checkered floor from scratch using pure vector math.
 
-### **🌐 Live Demo: https://github.io**
+### **🌐 Live Demo: https://boolsec.github.io/Raytracer**
 
 ![Raytracer Render Preview](preview.png)
 
